@@ -31,25 +31,29 @@ Bij elke push naar GitHub doet GitHub Actions het volgende op een gratis Mac in 
 Downloaden vanaf je Windows-pc:
 
 ```powershell
-gh run download --repo <jouw-account>/ScanApp --name ScanApp-ipa
+gh run download --repo JordyDew/ScanApp --name ScanApp-ipa --dir ipa
 ```
 
-## Installeren op je iPhone (gratis)
+## Installeren op je iPhone met AltStore (gratis)
 
 Dit doe je één keer:
 
-1. Installeer iTunes van de website van Apple. Neem niet de versie uit de Microsoft Store.
-2. Installeer Sideloadly vanaf sideloadly.io.
+1. Installeer iTunes en iCloud voor Windows van de website van Apple. Neem niet de versies uit de Microsoft Store.
+2. Installeer AltServer vanaf altstore.io en start het. Er verschijnt een icoon rechtsonder in de taakbalk.
 3. Sluit je iPhone met een kabel aan en tik op de iPhone op "Vertrouw".
 4. Zet op de iPhone de ontwikkelaarsmodus aan. Die vind je in Instellingen, Privacy en beveiliging, Ontwikkelaarsmodus. De iPhone herstart daarna. Bevestig na de herstart met "Zet aan".
+5. Klik op het AltServer-icoon, kies "Install AltStore", kies je iPhone en vul je Apple ID in.
+6. Vertrouw AltStore op je iPhone. Ga naar Instellingen, Algemeen, VPN en apparaatbeheer, kies je Apple ID en dan Vertrouw.
 
-Bij elke nieuwe versie, of elke 7 dagen:
+ScanApp installeren of bijwerken:
 
-1. Open Sideloadly, kies `ScanApp.ipa` en vul je Apple ID in.
-2. Klik op Start.
-3. De eerste keer vertrouw je de app op je iPhone. Ga naar Instellingen, Algemeen, VPN en apparaatbeheer, kies je Apple ID en dan Vertrouw.
+1. Zet `ScanApp.ipa` op je iPhone, bijvoorbeeld via OneDrive, en bewaar het in Bestanden.
+2. Open AltStore, ga naar "Mijn apps", kies de knop "Voeg toe" (het plusteken) en kies `ScanApp.ipa`.
+3. Of op de pc: klik met de rechtermuisknop op het AltServer-icoon, kies "Sideload .ipa" en kies het bestand.
 
-Een gratis Apple ID ondertekent een app voor 7 dagen. Daarna opent de app niet meer, maar je scans blijven bewaard. Installeer de app opnieuw over de oude versie heen en verwijder de app eerst niet, anders ben je je scans kwijt. Sideloadly kan dit automatisch vernieuwen via wifi zolang je pc aan staat. Daarvoor zet je de optie voor automatisch vernieuwen aan.
+Een gratis Apple ID ondertekent een app voor 7 dagen. AltStore vernieuwt ScanApp vanzelf via wifi zolang AltServer op je pc draait en je iPhone op hetzelfde netwerk zit. Je kunt ook zelf vernieuwen in AltStore, onder "Mijn apps", met "Vernieuw alles". Verwijder ScanApp nooit voor je een nieuwe versie installeert, anders ben je je scans kwijt.
+
+AltStore telt mee als één van de 3 apps die een gratis Apple ID toestaat.
 
 ## Bekende beperkingen van deze eerste versie
 
