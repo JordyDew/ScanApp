@@ -1,0 +1,7 @@
+ScanApp.xcodeproj/
+Sources/Info.plist
+build/
+Payload/
+*.ipa
+*.log
+.DS_Store
