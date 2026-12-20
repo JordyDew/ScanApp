@@ -28,6 +28,50 @@ final class ProcessingTests: XCTestCase {
         XCTAssertEqual(QualityCheck.evaluate(img), [.blurry])
     }
 
+    func testDarkSurfaceIsBlank() {
+        // Donker vlak met wat ruis en structuur: geen papier.
+        var px = [UInt8](repeating: 15, count: 200 * 200)
+        for i in stride(from: 0, to: px.count, by: 7) { px[i] = 60 }
+        let img = GrayImage(width: 200, height: 200, pixels: px)
+        XCTAssertEqual(QualityCheck.evaluate(img), [.blank])
+    }
+
+    private func quad(_ minX: CGFloat, _ minY: CGFloat, _ maxX: CGFloat, _ maxY: CGFloat) -> Quad {
+        Quad(topLeft: CGPoint(x: minX, y: maxY), topRight: CGPoint(x: maxX, y: maxY),
+             bottomRight: CGPoint(x: maxX, y: minY), bottomLeft: CGPoint(x: minX, y: minY))
+    }
+
+    /// Beeld van 100x100 met een licht vlak (de "pagina") in het midden op een gegeven ondergrond.
+    private func scene(background: UInt8, paper: UInt8) -> GrayImage {
+        var px = [UInt8](repeating: background, count: 100 * 100)
+        for y in 20..<80 { for x in 25..<75 { px[y * 100 + x] = paper } }
+        return GrayImage(width: 100, height: 100, pixels: px)
+    }
+
+    func testBlackSurfaceIsNotPaper() {
+        let black = GrayImage(width: 100, height: 100, pixels: Array(repeating: 12, count: 10_000))
+        XCTAssertFalse(DocumentDetector.looksLikePaper(quad(0.25, 0.2, 0.75, 0.8), in: black))
+    }
+
+    func testWhitePaperOnDarkTableIsPaper() {
+        let img = scene(background: 30, paper: 230)
+        XCTAssertTrue(DocumentDetector.looksLikePaper(quad(0.25, 0.2, 0.75, 0.8), in: img))
+    }
+
+    func testPaperFillingFrameIsPaper() {
+        let white = GrayImage(width: 100, height: 100, pixels: Array(repeating: 220, count: 10_000))
+        XCTAssertTrue(DocumentDetector.looksLikePaper(quad(0.05, 0.05, 0.95, 0.95), in: white))
+    }
+
+    func testMeanInsideQuadUsesUpwardY() {
+        // Bovenste beeldrijen licht, onderste donker. Een vierhoek met grote y ligt bovenaan en is dus licht.
+        var px = [UInt8](repeating: 0, count: 100 * 100)
+        for y in 0..<50 { for x in 0..<100 { px[y * 100 + x] = 255 } }
+        let img = GrayImage(width: 100, height: 100, pixels: px)
+        XCTAssertGreaterThan(img.mean(inQuadBounds: quad(0.1, 0.6, 0.9, 0.9)), 0.95)
+        XCTAssertLessThan(img.mean(inQuadBounds: quad(0.1, 0.1, 0.9, 0.4)), 0.05)
+    }
+
     func testCutOff() {
         XCTAssertTrue(QualityCheck.isCutOff(Quad.full))
         let inside = Quad(topLeft: CGPoint(x: 0.1, y: 0.9), topRight: CGPoint(x: 0.9, y: 0.9),

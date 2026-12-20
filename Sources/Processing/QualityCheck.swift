@@ -22,7 +22,11 @@ enum QualityCheck {
     /// Hoe dicht bij de rand van de foto een hoek mag liggen voor we "afgesneden" zeggen.
     static var edgeMargin = 0.008
 
+    /// Onder deze gemiddelde helderheid is het geen papier maar een donker vlak.
+    static var minPageBrightness = 0.2
+
     static func evaluate(_ gray: GrayImage) -> [PageIssue] {
+        if gray.mean < minPageBrightness { return [.blank] }
         if gray.standardDeviation < blankStandardDeviation { return [.blank] }
         if gray.laplacianVariance(inset: 0.05) < blurThreshold { return [.blurry] }
         return []

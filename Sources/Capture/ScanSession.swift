@@ -68,6 +68,7 @@ final class ScanSession: NSObject, ObservableObject {
         }
         guard !stopped else { return }
         camera.delegate = self
+        engine.holdOff(now: ProcessInfo.processInfo.systemUptime)
         camera.start()
         tones.start()
         state = .scanning

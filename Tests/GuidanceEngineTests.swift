@@ -81,19 +81,59 @@ final class GuidanceEngineTests: XCTestCase {
             XCTAssertFalse(out.shouldCapture)
             XCTAssertEqual(out.hint, .turnPage)
         }
-        // Ander beeld: na een stille periode wel.
+        // Ander beeld gedurende drie beelden: daarna, na een stille periode, wel.
         let other = Array(repeating: Float(0.8), count: 64)
-        XCTAssertFalse(e.process(frame(goodQuad, time: 4.0, signature: other)).shouldCapture)
-        XCTAssertFalse(e.process(frame(goodQuad, time: 4.5, signature: other)).shouldCapture)
-        XCTAssertTrue(e.process(frame(goodQuad, time: 5.0, signature: other)).shouldCapture)
+        XCTAssertEqual(e.process(frame(goodQuad, time: 4.0, signature: other)).hint, .turnPage)
+        XCTAssertEqual(e.process(frame(goodQuad, time: 4.1, signature: other)).hint, .turnPage)
+        XCTAssertFalse(e.process(frame(goodQuad, time: 4.2, signature: other)).shouldCapture)
+        XCTAssertEqual(e.phase, .seeking)
+        XCTAssertFalse(e.process(frame(goodQuad, time: 4.8, signature: other)).shouldCapture)
+        XCTAssertTrue(e.process(frame(goodQuad, time: 5.2, signature: other)).shouldCapture)
+    }
+
+    /// Als de herkenning even wegvalt maar het beeld hetzelfde blijft, mag er geen nieuwe foto komen.
+    func testFlickeringDetectionDoesNotCountAsChange() {
+        let e = GuidanceEngine()
+        let sig = Array(repeating: Float(0.5), count: 64)
+        e.didCapture(signature: sig)
+        for i in 0..<50 {
+            let t = Double(i) * 0.1
+            let q: Quad? = i % 2 == 0 ? nil : goodQuad
+            XCTAssertFalse(e.process(frame(q, time: t, signature: sig)).shouldCapture)
+        }
+        XCTAssertEqual(e.phase, .waitingForChange)
+    }
+
+    /// Eén afwijkend beeld (bijvoorbeeld een lichtflits) is nog geen wissel.
+    func testSingleDifferentFrameIsNotAChange() {
+        let e = GuidanceEngine()
+        let sig = Array(repeating: Float(0.5), count: 64)
+        let other = Array(repeating: Float(0.9), count: 64)
+        e.didCapture(signature: sig)
+        _ = e.process(frame(goodQuad, time: 0, signature: other))
+        _ = e.process(frame(goodQuad, time: 0.1, signature: sig))
+        _ = e.process(frame(goodQuad, time: 0.2, signature: other))
+        XCTAssertEqual(e.phase, .waitingForChange)
     }
 
     func testPaperRemovedCountsAsChange() {
         let e = GuidanceEngine()
-        let sig = Array(repeating: Float(0.5), count: 64)
+        let sig = Array(repeating: Float(0.7), count: 64)
+        let dark = Array(repeating: Float(0.1), count: 64)
         e.didCapture(signature: sig)
-        XCTAssertEqual(e.process(frame(nil, time: 0, signature: sig)).hint, .noPaper)
+        for i in 0..<3 {
+            _ = e.process(frame(nil, time: Double(i) * 0.1, signature: dark))
+        }
         XCTAssertEqual(e.phase, .seeking)
+    }
+
+    func testNoCaptureRightAfterStart() {
+        let e = GuidanceEngine()
+        e.holdOff(now: 0)
+        _ = e.process(frame(goodQuad, time: 0))
+        XCTAssertFalse(e.process(frame(goodQuad, time: 0.8)).shouldCapture)
+        XCTAssertFalse(e.process(frame(goodQuad, time: 1.4)).shouldCapture)
+        XCTAssertTrue(e.process(frame(goodQuad, time: 1.6)).shouldCapture)
     }
 
     func testManualModeWaitsForButton() {

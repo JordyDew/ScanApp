@@ -54,7 +54,11 @@ struct GuidanceConfig {
     var minSharpness = 8.0
     var minBrightness = 0.12
     var changeThreshold: Float = 0.10
+    /// Zoveel opeenvolgende beelden (0,1 s per beeld) moeten anders zijn voor we "papier gewisseld" besluiten.
+    var changeFrames = 3
     var retryCooldown = 1.5
+    /// Na het starten van de camera even geen foto's: belichting en focus moeten eerst tot rust komen.
+    var startDelay = 1.5
     var minLiDARDistance = 0.12
 }
 
@@ -74,6 +78,7 @@ final class GuidanceEngine {
     private var capturedSignature: [Float]?
     private var requiredStable: Double
     private var cooldownUntil: TimeInterval = 0
+    private var changedFrames = 0
 
     init(config: GuidanceConfig = GuidanceConfig()) {
         self.config = config
@@ -86,17 +91,19 @@ final class GuidanceEngine {
         }
 
         if phase == .waitingForChange {
-            let changed: Bool
-            if f.quad == nil {
-                changed = true
-            } else if let sig = capturedSignature {
-                changed = Self.difference(sig, f.signature) > config.changeThreshold
+            // Pas gewisseld als het beeld enkele beelden na elkaar duidelijk anders is dan bij de vorige foto.
+            // Een pagina die even niet herkend wordt, telt dus niet als wissel.
+            let differs: Bool
+            if let sig = capturedSignature, !sig.isEmpty, !f.signature.isEmpty {
+                differs = Self.difference(sig, f.signature) > config.changeThreshold
             } else {
-                changed = true
+                differs = f.quad == nil
             }
-            guard changed else {
+            changedFrames = differs ? changedFrames + 1 : 0
+            guard changedFrames >= config.changeFrames else {
                 return GuidanceOutput(hint: .turnPage, score: 0, shouldCapture: false)
             }
+            changedFrames = 0
             phase = .seeking
             stableSince = nil
             previousQuad = nil
@@ -140,7 +147,13 @@ final class GuidanceEngine {
     }
 
     /// Na een foto (automatisch of met de knop).
+    /// Geen automatische foto voor `now + startDelay` (bij het starten van de camera).
+    func holdOff(now: TimeInterval) {
+        cooldownUntil = max(cooldownUntil, now + config.startDelay)
+    }
+
     func didCapture(signature: [Float]) {
+        changedFrames = 0
         capturedSignature = signature
         stableSince = nil
         previousQuad = nil
@@ -155,6 +168,7 @@ final class GuidanceEngine {
 
     /// Knop "Volgende pagina" in de modus met knop.
     func arm() {
+        changedFrames = 0
         armed = true
         phase = .seeking
         stableSince = nil
@@ -164,6 +178,7 @@ final class GuidanceEngine {
 
     /// De pagina werd afgekeurd (onscherp, afgesneden, leeg): dezelfde pagina opnieuw proberen.
     func retry(now: TimeInterval) {
+        changedFrames = 0
         armed = true
         phase = .seeking
         stableSince = nil

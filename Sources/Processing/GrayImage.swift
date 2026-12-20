@@ -64,6 +64,25 @@ struct GrayImage {
         return Double(sum) / Double(pixels.count) / 255
     }
 
+    /// Gemiddelde helderheid (0...1) binnen de omhullende rechthoek van een vierhoek,
+    /// aan elke kant `shrink` (fractie) kleiner gemaakt. De vierhoek gebruikt y naar boven.
+    func mean(inQuadBounds quad: Quad, shrink: Double = 0) -> Double {
+        let w = quad.maxX - quad.minX, h = quad.maxY - quad.minY
+        let x0 = quad.minX + w * shrink, x1 = quad.maxX - w * shrink
+        let y0 = quad.minY + h * shrink, y1 = quad.maxY - h * shrink
+        // Beeldrijen lopen van boven naar onder: y omkeren.
+        let px0 = max(0, min(width - 1, Int(x0 * Double(width))))
+        let px1 = max(px0 + 1, min(width, Int(x1 * Double(width))))
+        let py0 = max(0, min(height - 1, Int((1 - y1) * Double(height))))
+        let py1 = max(py0 + 1, min(height, Int((1 - y0) * Double(height))))
+        var sum = 0, n = 0
+        for y in py0..<py1 {
+            let r = y * width
+            for x in px0..<px1 { sum += Int(pixels[r + x]); n += 1 }
+        }
+        return n > 0 ? Double(sum) / Double(n) / 255 : 0
+    }
+
     /// Standaardafwijking in grijswaarden (0...255).
     var standardDeviation: Double {
         guard !pixels.isEmpty else { return 0 }
